@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Empty Screenings — Bangalore</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f8f7f4; color: #1a1a1a; }
+
+  /* Header */
+  .header { background: #fff; border-bottom: 1px solid #ebebeb; padding: 20px 32px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon { width: 32px; height: 32px; background: #1a1a1a; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .logo-text { font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+  .logo-sub { font-size: 12px; color: #888; font-weight: 400; }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .scan-btn { background: #1a1a1a; color: #fff; border: none; padding: 8px 18px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 7px; }
+  .scan-btn:hover { background: #333; }
+  .scan-btn.scanning { opacity: 0.7; cursor: not-allowed; }
+  .last-updated { font-size: 12px; color: #aaa; }
+
+  /* Stats bar */
+  .stats-bar { background: #fff; border-bottom: 1px solid #ebebeb; padding: 12px 32px; display: flex; gap: 32px; }
+  .stat { text-align: center; }
+  .stat-num { font-size: 22px; font-weight: 700; color: #1a1a1a; }
+  .stat-num.green { color: #16a34a; }
+  .stat-num.amber { color: #d97706; }
+  .stat-label { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 1px; }
+
+  /* Main content */
+  main { max-width: 1100px; margin: 0 auto; padding: 28px 24px; }
+
+  /* Filters */
+  .filters { display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; align-items: center; }
+  .filter-label { font-size: 13px; color: #666; font-weight: 500; }
+  .filter-chip { padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 500; border: 1px solid #ddd; background: #fff; cursor: pointer; transition: all .15s; }
+  .filter-chip.active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+  .filter-chip:hover:not(.active) { border-color: #999; }
+  .spacer { flex: 1; }
+  .sort-select { padding: 6px 12px; border-radius: 8px; font-size: 13px; border: 1px solid #ddd; background: #fff; cursor: pointer; }
+
+  /* Movie group */
+  .movie-section { margin-bottom: 32px; }
+  .movie-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #ebebeb; }
+  .movie-title { font-size: 16px; font-weight: 700; }
+  .movie-count { font-size: 12px; color: #888; background: #f0f0f0; padding: 2px 9px; border-radius: 10px; }
+
+  /* Cards grid */
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+
+  /* Show card */
+  .show-card { background: #fff; border-radius: 12px; border: 1px solid #ebebeb; padding: 16px; transition: box-shadow .15s, transform .1s; position: relative; overflow: hidden; }
+  .show-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,.08); transform: translateY(-1px); }
+  .show-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: 12px 0 0 12px; }
+  .show-card.empty::before { background: #16a34a; }
+  .show-card.near-empty::before { background: #d97706; }
+
+  .venue-name { font-size: 13px; font-weight: 600; color: #1a1a1a; margin-bottom: 4px; line-height: 1.3; }
+  .show-time { font-size: 22px; font-weight: 700; color: #1a1a1a; letter-spacing: -0.5px; margin-bottom: 10px; }
+
+  .seat-bar-wrap { margin-bottom: 12px; }
+  .seat-bar { height: 6px; background: #f0f0f0; border-radius: 3px; overflow: hidden; }
+  .seat-bar-fill { height: 100%; border-radius: 3px; background: #16a34a; }
+  .show-card.near-empty .seat-bar-fill { background: #d97706; }
+  .seat-stats { display: flex; justify-content: space-between; font-size: 11px; color: #888; margin-top: 4px; }
+
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 600; margin-bottom: 12px; }
+  .badge.private { background: #dcfce7; color: #16a34a; }
+  .badge.near { background: #fef3c7; color: #92400e; }
+
+  .book-btn { display: block; text-align: center; background: #1a1a1a; color: #fff; text-decoration: none; padding: 9px; border-radius: 8px; font-size: 13px; font-weight: 600; transition: background .15s; }
+  .book-btn:hover { background: #333; }
+
+  /* Empty state */
+  .empty-state { text-align: center; padding: 80px 20px; color: #888; }
+  .empty-state h3 { font-size: 18px; font-weight: 600; margin-bottom: 8px; color: #555; }
+
+  /* Loading */
+  .loading-overlay { position: fixed; inset: 0; background: rgba(255,255,255,.85); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 999; }
+  .loading-spinner { width: 36px; height: 36px; border: 3px solid #ebebeb; border-top-color: #1a1a1a; border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { margin-top: 14px; font-size: 14px; color: #555; font-weight: 500; }
+  .loading-sub { margin-top: 6px; font-size: 12px; color: #aaa; }
+
+  /* Remarks */
+  .remarkable { position: relative; }
+  .remark-btn { position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border-radius: 50%; background: #111; color: #fff; font-size: 14px; line-height: 22px; text-align: center; cursor: pointer; opacity: 0; transition: opacity .15s; border: none; padding: 0; font-family: inherit; }
+  .remarkable:hover .remark-btn { opacity: .7; }
+  .remark-btn:hover { opacity: 1 !important; }
+  .remark-input { position: absolute; top: 34px; right: 8px; width: 260px; background: #fff; border: 1px solid #111; border-radius: 8px; padding: 8px; z-index: 99; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
+  .remark-input textarea { width: 100%; min-height: 60px; border: 1px solid #ddd; border-radius: 5px; padding: 6px; font-family: inherit; font-size: 13px; resize: vertical; }
+  .remark-input button { background: #111; color: #fff; border: 0; padding: 5px 10px; border-radius: 5px; font-size: 12px; cursor: pointer; margin-top: 5px; }
+  .saved-remark { background: #fff7d6; border-left: 3px solid #d4a300; padding: 6px 10px; margin: 6px 0; font-size: 13px; border-radius: 0 5px 5px 0; }
+  .saved-remark .rm-del { float: right; cursor: pointer; color: #8a1c1c; font-weight: 700; }
+  #copyAllBtn { position: fixed; bottom: 24px; right: 24px; background: #111; color: #fff; border: 0; padding: 12px 18px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.18); z-index: 200; }
+  #copyAllBtn:hover { background: #333; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">🎬</div>
+    <div>
+      <div class="logo-text">Empty Screenings</div>
+      <div class="logo-sub">Bangalore · BookMyShow</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="last-updated" id="lastUpdated"></span>
+    <button class="scan-btn" id="scanBtn" onclick="runScan()">
+      <span>↻</span> Refresh
+    </button>
+  </div>
+</header>
+
+<div class="stats-bar" id="statsBar">
+  <div class="stat"><div class="stat-num green" id="statEmpty">—</div><div class="stat-label">Private Theaters (0 sold)</div></div>
+  <div class="stat"><div class="stat-num amber" id="statNear">—</div><div class="stat-label">Near Empty (1–10 sold)</div></div>
+  <div class="stat"><div class="stat-num" id="statMovies">—</div><div class="stat-label">Movies</div></div>
+  <div class="stat"><div class="stat-num" id="statVenues">—</div><div class="stat-label">Venues</div></div>
+</div>
+
+<main>
+  <div class="filters">
+    <span class="filter-label">Show:</span>
+    <button class="filter-chip active" onclick="setFilter('all',this)">All</button>
+    <button class="filter-chip" onclick="setFilter('empty',this)">🟢 0 sold only</button>
+    <button class="filter-chip" onclick="setFilter('near',this)">🟡 1–5 sold</button>
+    <div class="spacer"></div>
+    <select class="sort-select" id="sortSelect" onchange="render()">
+      <option value="sold">Sort: fewest sold</option>
+      <option value="time">Sort: show time</option>
+      <option value="avail">Sort: most seats</option>
+    </select>
+  </div>
+
+  <div id="content"></div>
+</main>
+
+<div class="loading-overlay" id="loader" style="display:none">
+  <div class="loading-spinner"></div>
+  <div class="loading-text" id="loaderText">Scanning BMS...</div>
+  <div class="loading-sub">Checking seat availability for all shows in Bangalore</div>
+</div>
+
+<div id="remarksContainer"></div>
+<button id="copyAllBtn" onclick="copyAllRemarks()">Copy All Remarks</button>
+
+<script>
+// Auto-detect API base: same origin when served by server.js, else Railway URL
+const API_BASE = window.location.port === '5500' || window.location.protocol === 'file:'
+  ? (window.RAILWAY_URL || '') // set via env if needed
+  : '';
+
+let allData = [];
+let activeFilter = 'all';
+let pollTimer = null;
+
+async function loadData() {
+  try {
+    const r = await fetch(API_BASE + '/api/results?t=' + Date.now());
+    if (!r.ok) throw new Error('API unavailable');
+    const data = await r.json();
+    allData = data.results || [];
+
+    if (data.scanning && !allData.length) {
+      document.getElementById('content').innerHTML = '<div class="empty-state"><h3>Scanning in progress...</h3><p>First scan takes 3–5 minutes. Page will auto-refresh.</p></div>';
+      schedulePoll();
+      return;
+    }
+
+    if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+    updateStats();
+    render();
+
+    if (data.scannedAt) {
+      const d = new Date(data.scannedAt);
+      document.getElementById('lastUpdated').textContent = 'Updated ' + d.toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit'});
+    }
+  } catch(e) {
+    document.getElementById('content').innerHTML = '<div class="empty-state"><h3>Cannot connect to server</h3><p>' + e.message + '</p></div>';
+  }
+}
+
+function schedulePoll() {
+  if (pollTimer) return;
+  pollTimer = setTimeout(() => { pollTimer = null; loadData(); }, 8000);
+}
+
+function updateStats() {
+  const empty = allData.filter(r => r.sold === 0).length;
+  const near = allData.filter(r => r.sold > 0 && r.sold <= 10).length;
+  const movies = new Set(allData.map(r => r.movie)).size;
+  const venues = new Set(allData.map(r => r.venueCode)).size;
+  document.getElementById('statEmpty').textContent = empty;
+  document.getElementById('statNear').textContent = near;
+  document.getElementById('statMovies').textContent = movies;
+  document.getElementById('statVenues').textContent = venues;
+}
+
+function setFilter(f, el) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+function getFiltered() {
+  let data = [...allData];
+  if (activeFilter === 'empty') data = data.filter(r => r.sold === 0);
+  else if (activeFilter === 'near') data = data.filter(r => r.sold >= 1 && r.sold <= 5);
+  const sort = document.getElementById('sortSelect').value;
+  if (sort === 'sold') data.sort((a,b) => a.sold - b.sold);
+  else if (sort === 'time') data.sort((a,b) => (a.time||'').localeCompare(b.time||''));
+  else if (sort === 'avail') data.sort((a,b) => b.avail - a.avail);
+  return data;
+}
+
+function render() {
+  const data = getFiltered();
+  if (!data.length) {
+    document.getElementById('content').innerHTML = '<div class="empty-state"><h3>No screenings found</h3><p>Try a different filter.</p></div>';
+    return;
+  }
+
+  // Group by movie
+  const grouped = {};
+  for (const r of data) {
+    if (!grouped[r.movie]) grouped[r.movie] = [];
+    grouped[r.movie].push(r);
+  }
+
+  let html = '';
+  for (const [movie, shows] of Object.entries(grouped)) {
+    html += `<div class="movie-section remarkable"><button class="remark-btn" onclick="openRemark(this)">+</button>
+      <div class="movie-header">
+        <span class="movie-title">${movie}</span>
+        <span class="movie-count">${shows.length} show${shows.length>1?'s':''}</span>
+      </div>
+      <div class="cards-grid">`;
+    for (const s of shows) {
+      const isEmpty = s.sold === 0;
+      const pct = s.total > 0 ? Math.round(s.sold / s.total * 100) : 0;
+      const fillPct = s.total > 0 ? Math.round((s.total - s.sold) / s.total * 100) : 100;
+      const venueName = s.venue.replace(/^(PVR|INOX|Cinepolis|AMB|Miraj):\s*/i, '');
+      const chain = s.venue.match(/^(PVR|INOX|Cinepolis|AMB|Miraj)/i)?.[1] || '';
+      html += `<div class="show-card ${isEmpty?'empty':'near-empty'} remarkable">
+        <button class="remark-btn" onclick="openRemark(this)">+</button>
+        <div class="badge ${isEmpty?'private':'near'}">${isEmpty?'✦ Private Theater':'◉ Near Empty'}</div>
+        <div class="venue-name">${chain ? '<span style="color:#888;font-weight:500">'+chain+'</span> · ' : ''}${venueName}</div>
+        <div class="show-time">${s.time}</div>
+        <div class="seat-bar-wrap">
+          <div class="seat-bar"><div class="seat-bar-fill" style="width:${fillPct}%"></div></div>
+          <div class="seat-stats"><span>${s.sold} sold · ${s.avail} available</span><span>${pct}% full</span></div>
+        </div>
+        <a class="book-btn" href="${s.bookUrl}" target="_blank">Book on BookMyShow →</a>
+      </div>`;
+    }
+    html += `</div></div>`;
+  }
+  document.getElementById('content').innerHTML = html;
+}
+
+async function runScan() {
+  const btn = document.getElementById('scanBtn');
+  const loader = document.getElementById('loader');
+  btn.classList.add('scanning');
+  btn.textContent = 'Scanning...';
+  loader.style.display = 'flex';
+  document.getElementById('loaderText').textContent = 'Scanning BMS Bangalore...';
+
+  try {
+    await fetch(API_BASE + '/api/scan', { method: 'POST' });
+    // Poll until scan completes
+    let attempts = 0;
+    const poll = async () => {
+      attempts++;
+      document.getElementById('loaderText').textContent = 'Scanning... (' + Math.round(attempts * 8) + 's)';
+      const r = await fetch(API_BASE + '/api/results?t=' + Date.now());
+      const data = await r.json();
+      if (data.scanning && attempts < 40) {
+        setTimeout(poll, 8000);
+      } else {
+        allData = data.results || [];
+        updateStats();
+        render();
+        if (data.scannedAt) {
+          const d = new Date(data.scannedAt);
+          document.getElementById('lastUpdated').textContent = 'Updated ' + d.toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit'});
+        }
+        document.getElementById('loaderText').textContent = 'Done!';
+        setTimeout(() => { loader.style.display = 'none'; }, 800);
+        btn.classList.remove('scanning');
+        btn.textContent = '↻ Refresh';
+      }
+    };
+    setTimeout(poll, 8000);
+  } catch(e) {
+    loader.style.display = 'none';
+    btn.classList.remove('scanning');
+    btn.textContent = '↻ Refresh';
+    alert('Cannot reach server: ' + e.message);
+  }
+}
+
+// Remarks
+let remarks = [];
+function openRemark(btn) {
+  const parent = btn.closest('.remarkable');
+  let existing = parent.querySelector('.remark-input');
+  if (existing) { existing.remove(); return; }
+  const box = document.createElement('div');
+  box.className = 'remark-input';
+  box.innerHTML = '<textarea placeholder="Your remark..."></textarea><br/><button onclick="saveRemark(this)">Save</button> <button onclick="this.parentElement.remove()" style="background:#888">Cancel</button>';
+  parent.appendChild(box);
+  box.querySelector('textarea').focus();
+}
+function saveRemark(btn) {
+  const box = btn.closest('.remark-input');
+  const parent = box.closest('.remarkable');
+  const text = box.querySelector('textarea').value.trim();
+  if (!text) return;
+  const section = parent.querySelector('h1,h2,h3,h4,.movie-title,.venue-name,.show-time')?.innerText?.slice(0, 70) || 'Section';
+  const id = Date.now();
+  remarks.push({ id, section, text });
+  const rm = document.createElement('div');
+  rm.className = 'saved-remark';
+  rm.dataset.id = id;
+  rm.innerHTML = `<span class="rm-del" onclick="delRemark(${id}, this)">×</span><b>${section}:</b> ${text}`;
+  parent.appendChild(rm);
+  box.remove();
+}
+function delRemark(id, span) {
+  remarks = remarks.filter(r => r.id !== id);
+  span.parentElement.remove();
+}
+function copyAllRemarks() {
+  if (!remarks.length) { alert('No remarks yet.'); return; }
+  const out = remarks.map(r => `## ${r.section}\n${r.text}`).join('\n\n---\n\n');
+  navigator.clipboard.writeText(out).then(() => {
+    const b = document.getElementById('copyAllBtn');
+    const old = b.innerText;
+    b.innerText = 'Copied!';
+    setTimeout(() => b.innerText = old, 1500);
+  });
+}
+
+// Init
+loadData();
+</script>
+</body>
+</html>
